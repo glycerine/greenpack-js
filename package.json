@@ -1,0 +1,25 @@
+{
+  "name": "greenpack-js",
+  "version": "0.1.0",
+  "description": "greenpack (zid-keyed msgpack2) for JavaScript: Go- and Rust-compatible writer, lenient and strict decoders",
+  "repository": "github:glycerine/greenpack-js",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.js",
+    "./gen": "./gen/index.js"
+  },
+  "bin": {
+    "greenpack-js": "./gen/cli.js"
+  },
+  "files": ["src", "gen", "README.md", "PLAN.md"],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node test/run.js",
+    "test:browser": "node test/browser.js",
+    "vectors": "node test/js_vectors.js",
+    "generate": "node gen/cli.js -import ../src/index.js -file _schemas/gocompat/types.go -o generated/gocompat_gen.js && node gen/cli.js -import ../src/index.js -file _schemas/deleg3/delegate3_schema.go -o generated/deleg3_gen.js"
+  }
+}

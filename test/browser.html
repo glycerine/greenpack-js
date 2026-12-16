@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>greenpack-js tests</title>
+<pre id="out"></pre>
+<script type="module">
+  // Runs test/cases.js in the browser. Files come from the server of
+  // test/browser.js: /js/x is x here, /rs/x is x in greenpack-rs.
+  import { cases } from "./cases.js";
+  const io = {
+    read: async (p) => {
+      const r = await fetch("/" + p.replace(":", "/"));
+      if (!r.ok) throw new Error(`${p}: HTTP ${r.status}`);
+      return r.text();
+    },
+  };
+  const out = document.getElementById("out");
+  const results = [];
+  for (const [name, f] of cases) {
+    const t0 = performance.now();
+    try {
+      await f(io);
+      results.push({ name, ok: true, ms: Math.round(performance.now() - t0) });
+    } catch (e) {
+      results.push({ name, ok: false, error: String(e.stack ?? e) });
+    }
+    out.textContent += `${results.at(-1).ok ? "ok  " : "FAIL"} ${name}\n`;
+  }
+  await fetch("/results", { method: "POST", body: JSON.stringify({ userAgent: navigator.userAgent, results }) });
+</script>
