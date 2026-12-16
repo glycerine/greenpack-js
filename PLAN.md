@@ -1,6 +1,6 @@
 # greenpack-js: plan for a JavaScript port of greenpack
 
-Status, 2026-12-16: milestones 1–5 done; Go `greenpack -js` in progress.
+Status, 2026-12-16: milestones 1–6 done.
 
 [greenpack](https://github.com/glycerine/greenpack) for JavaScript, with
 the lenient and strict decoders of Go greenpack v0.545.0 and of

@@ -29,7 +29,8 @@ From a Go schema, with any of three generators that emit the same bytes:
     greenpack-rs -js -file wire.go -o wire_gen.js     # greenpack-rs
     greenpack -js -file wire.go -o wire_gen.js        # Go greenpack
 
-`-import` sets the runtime's module specifier (default `greenpack-js`).
+`-import` (Go greenpack: `-js-import`) sets the runtime's module specifier
+(default `greenpack-js`).
 
 ## Values
 
@@ -44,5 +45,12 @@ arrays, and structs are plain objects keyed by the Go field names.
     node test/js_vectors.js # rewrite the js_* vectors in greenpack-rs
 
 The tests need a greenpack-rs checkout (`$GREENPACK_RS`, default
-`~/go/src/github.com/glycerine/greenpack-rs`) for the Go and Rust vectors.
+`~/go/src/github.com/glycerine/greenpack-rs`) for the Go and Rust vectors,
+and a greenpack checkout (`$GREENPACK`, default
+`~/go/src/github.com/glycerine/greenpack`) for its `-js` test files.
 See PLAN.md.
+
+----------
+Copyright (C) 2026 Jason E. Aten, Ph.D.
+
+License: MIT (see the LICENSE file).

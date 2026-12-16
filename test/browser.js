@@ -8,10 +8,10 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, normalize, extname } from "node:path";
-import { HERE, RS } from "./io.js";
+import { HERE, RS, GO } from "./io.js";
 
 const TYPES = { ".js": "text/javascript", ".html": "text/html", ".txt": "text/plain", ".go": "text/plain" };
-const ROOTS = { js: HERE, rs: RS };
+const ROOTS = { js: HERE, rs: RS, go: GO };
 
 let done;
 const finished = new Promise((r) => (done = r));

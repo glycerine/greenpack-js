@@ -1,6 +1,7 @@
 // The tests, for test/run.js (node) and test/browser.js (headless Chrome).
 // Each takes io: {read(path) → Promise<string>}, where "rs:x" is x in the
-// greenpack-rs checkout and "js:x" is x in this directory.
+// greenpack-rs checkout, "go:x" in the Go greenpack checkout and "js:x" in
+// this directory.
 
 import { encode, decodeStrict, decodeLenient, zero, GoTime, parseKey, GreenpackError } from "../src/index.js";
 import { Writer, writeMapHeader, writeStr } from "../src/write.js";
@@ -295,6 +296,21 @@ export const cases = [
     ]);
     eq(generateFromSources([["types.go", types]], "types.go"), g, "greenpack-rs test_vectors/js/gocompat_gen.js");
     eq(generateFromSources([["d", d3]], "delegate3_schema.go"), d, "greenpack-rs test_vectors/js/deleg3_gen.js");
+  }],
+  ["greenpack -js (Go) output is ours", async (io) => {
+    // greenpack's jsgen test checks its -js output against these files.
+    const dir = "go:jsgen/test_vectors/";
+    const [types, d3, g, d] = await readAll(io, [
+      dir + "gocompat_types.go.txt",
+      dir + "delegate3_schema.go.txt",
+      dir + "gocompat_gen.js",
+      dir + "deleg3_gen.js",
+    ]);
+    const [rsTypes, rsD3] = await readAll(io, ["rs:gocompat/types.go", "rs:gocompat/deleg3/delegate3_schema.go"]);
+    eq(types, rsTypes, "greenpack jsgen/test_vectors/gocompat_types.go.txt differs from greenpack-rs gocompat/types.go");
+    eq(d3, rsD3, "greenpack jsgen/test_vectors/delegate3_schema.go.txt differs from greenpack-rs's");
+    eq(generateFromSources([["types.go", types]], "types.go"), g, "greenpack jsgen/test_vectors/gocompat_gen.js");
+    eq(generateFromSources([["d", d3]], "delegate3_schema.go"), d, "greenpack jsgen/test_vectors/deleg3_gen.js");
   }],
   ["test schemas are greenpack-rs's", async (io) => {
     for (const [ours, theirs] of [
