@@ -321,6 +321,27 @@ export const cases = [
       eq(a, b, `${ours} differs from greenpack-rs ${theirs}`);
     }
   }],
+  ["deprecated tags change nothing, as in Go", () => {
+    const plain = `package p
+type S struct {
+	Name string   \`zid:"0"\`
+	GPA  struct{} \`zid:"1"\`
+	Old  uint32   \`zid:"2"\`
+	X    uint8    \`zid:"3" msg:"x"\`
+}
+`;
+    const tagged = `package p
+type S struct {
+	Name string   \`zid:"0"\`
+	GPA  struct{} \`zid:"1" msg:",deprecated"\`
+	Old  uint32   \`zid:"2" deprecated:"true"\`
+	X    uint8    \`zid:"3" msg:"x,omitempty,deprecated"\`
+}
+`;
+    const out = generateFromSources([["s.go", tagged]], "s.go");
+    eq(out, generateFromSources([["s.go", plain]], "s.go"));
+    assert(out.includes('["GPA", "", t.skip]') && out.includes('["Old", "Old_zid02_u32", t.u32]'), out);
+  }],
   ["generator rejects what greenpack-rs rejects", () => {
     const bad = [
       ["type X struct { A int `zid:\"0\"` }", "type int"],

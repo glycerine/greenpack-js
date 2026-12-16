@@ -125,16 +125,14 @@ class Ctx {
         excluded();
         continue;
       }
+      // deprecated, as msg:",deprecated" or deprecated:"true", is accepted
+      // and changes nothing, as in Go greenpack (where it is only schema
+      // metadata). Retiring a field is its type struct{}.
       for (const opt of parts.slice(1)) {
         const o = opt.trim();
-        if (o !== "" && o !== "omitempty") {
+        if (o !== "" && o !== "omitempty" && o !== "deprecated") {
           throw new Error(`${at(d.names[0])}: msg tag option ${JSON.stringify(o)} is not supported`);
         }
-      }
-      if (tagGet(tag, "deprecated") !== null) {
-        throw new Error(
-          `${at(d.names[0])}: the deprecated tag is not supported; change the type to struct{} to retire a field`,
-        );
       }
       let zid = null;
       const z0 = tagGet(tag, "zid");
