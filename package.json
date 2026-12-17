@@ -20,6 +20,6 @@
     "test": "node test/run.js",
     "test:browser": "node test/browser.js",
     "vectors": "node test/js_vectors.js",
-    "generate": "node gen/cli.js -import ../src/index.js -file _schemas/gocompat/types.go -o generated/gocompat_gen.js && node gen/cli.js -import ../src/index.js -file _schemas/deleg3/delegate3_schema.go -o generated/deleg3_gen.js"
+    "generate": "node gen/cli.js -import ../src/index.js -file _schemas/gocompat/types.go -o generated/gocompat_gen.js && node gen/cli.js -import ../src/index.js -file _schemas/deleg3/delegate3_schema.go -o generated/deleg3_gen.js && node gen/cli.js -import ../src/index.js -file _schemas/mapcases/types.go -o generated/mapcases_gen.js"
   }
 }
