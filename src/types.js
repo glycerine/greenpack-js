@@ -358,8 +358,19 @@ export function decodeStrict(T, input) {
  */
 export function decodeLenient(T, input) {
   const r = new Reader(input, false);
+  r.invalidString = invalidString;
   const v = zero(T);
   readStruct(r, T, v);
-  r.finish();
+  // Duplicate keys and shrinking slices may discard malformed strings.
+  if (r.badUtf8 >= 0 && hasInvalidString(v)) r.finish();
   return { value: v, rest: input.subarray(r.pos) };
+}
+
+const invalidString = Symbol("invalid UTF-8");
+
+function hasInvalidString(value) {
+  if (value === invalidString) return true;
+  if (typeof value !== "object" || value instanceof Uint8Array || value instanceof GoTime) return false;
+  if (Array.isArray(value)) return value.some(hasInvalidString);
+  return Object.values(value).some(hasInvalidString);
 }

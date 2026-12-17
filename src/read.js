@@ -83,6 +83,7 @@ export class Reader {
     this.budget = buf.length * 64 + (1 << 20);
     /** Lenient: where the first invalid UTF-8 string was (reported last). */
     this.badUtf8 = -1;
+    this.invalidString = "";
   }
 
   remaining() {
@@ -261,7 +262,7 @@ export class Reader {
     } catch {
       if (this.strict) throw this.errAt("Utf8", start);
       if (this.badUtf8 < 0) this.badUtf8 = start;
-      return "";
+      return this.invalidString;
     }
   }
 

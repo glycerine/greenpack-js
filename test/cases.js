@@ -200,6 +200,12 @@ export const cases = [
       kind = e.kind;
     }
     eq(kind, "Utf8", "lenient");
+    const overwritten = m([[S, [0xa1, 0xff]], [S, [0xa1, 120]]]);
+    eq(decodeLenient(Pair, overwritten).value.S, "x");
+    eq(strictErr(Pair, overwritten), "Utf8");
+    const key = "Strs_zid19_slc";
+    const shrunk = m([[key, [0x91, 0xa1, 0xff]], [key, [0x90]]]);
+    eq(decodeLenient(Every, shrunk).value.Strs.length, 0);
   }],
   ["rule 9: types and extensions", () => {
     eq(strictErr(Pair, m([[A, [0xca, 0x40, 0xa0, 0, 0]]])), "Type", "float");
