@@ -14,7 +14,8 @@ import {
   writeTime,
   writeDuration,
 } from "./write.js";
-import { Reader, FIELD, DONE, checkCritical } from "./read.js";
+import { mapType, writeMap, readMap } from "./maps.js";
+import { Reader, FIELD, DONE, checkCritical, STRICT_MAX_DEPTH, LENIENT_MAX_DEPTH } from "./read.js";
 
 const encoder = new TextEncoder();
 
@@ -32,6 +33,7 @@ export const t = Object.freeze({
   bytes: (n) => Object.freeze({ kind: "bytes", n }),
   time: Object.freeze({ kind: "time" }),
   dur: Object.freeze({ kind: "dur" }),
+  map: mapType,
   slice: (elem) => Object.freeze({ kind: "slice", elem }),
   /** struct{}, msg:"-" and negative zids: a slot in the field table, never written. */
   skip: Object.freeze({ kind: "skip" }),
@@ -102,6 +104,8 @@ function buildTable(d, rows) {
 /** The zero value of a type: what a missing field decodes to. */
 export function zero(d) {
   switch (d.kind) {
+    case "map":
+      return new Map();
     case "uint":
       return d.bits === 64 ? 0n : 0;
     case "bool":
@@ -130,6 +134,8 @@ export function zero(d) {
 /** Whether the writer omits a field of this type holding v. */
 export function isEmpty(d, v) {
   switch (d.kind) {
+    case "map":
+      return v.size === 0;
     case "uint":
       return d.bits === 64 ? v === 0n : v === 0;
     case "bool":
@@ -168,6 +174,9 @@ function wellFormed(s) {
 /** Checks v against d, so the writer never writes a wrong value. */
 function check(d, v, path) {
   switch (d.kind) {
+    case "map":
+      if (!(v instanceof Map)) throw bad(path, "a Map", v);
+      return;
     case "uint":
       if (d.bits === 64) {
         if (typeof v !== "bigint") throw bad(path, "a bigint (uint64)", v);
@@ -211,6 +220,8 @@ function check(d, v, path) {
 function writeValue(w, d, v, path) {
   check(d, v, path);
   switch (d.kind) {
+    case "map":
+      return writeMap(w, d, v, (item) => writeValue(w, d.elem, item, path));
     case "uint":
       return writeUint(w, v);
     case "bool":
@@ -258,11 +269,21 @@ export function encode(T, v) {
   return w.result();
 }
 
+/** Sort ordinary maps by wire key order, recursively. */
+export function encodeStrict(T, v) {
+  const w = new Writer();
+  w.strict = true;
+  writeValue(w, T, v, T.name);
+  return w.result();
+}
+
 // ---- decoding ----
 
 /** Rough bytes per element, for the allocation budget. */
 function cost(d) {
   switch (d.kind) {
+    case "map":
+      return 8;
     case "uint":
       return d.bits / 8;
     case "bool":
@@ -286,6 +307,9 @@ function cost(d) {
 /** Decodes a value of type d, given the old value (decoded into, as Go). */
 function readValue(r, d, old) {
   switch (d.kind) {
+    case "map":
+      if (r.depth >= (r.strict ? STRICT_MAX_DEPTH : LENIENT_MAX_DEPTH)) throw r.err("Depth");
+      return readMap(r, d, cost(d.elem), () => readValue(r, d.elem, zero(d.elem)));
     case "uint":
       switch (d.bits) {
         case 8:
@@ -371,6 +395,7 @@ const invalidString = Symbol("invalid UTF-8");
 function hasInvalidString(value) {
   if (value === invalidString) return true;
   if (typeof value !== "object" || value instanceof Uint8Array || value instanceof GoTime) return false;
+  if (value instanceof Map) return Array.from(value.values()).some(hasInvalidString);
   if (Array.isArray(value)) return value.some(hasInvalidString);
   return Object.values(value).some(hasInvalidString);
 }

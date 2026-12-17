@@ -77,6 +77,16 @@ export function random(d, rng, shape = { depth: 0, full: false }) {
       const r = BigInt.asIntN(64, rng.nextU64());
       return rng.pick([0n, 1n, -1n, (1n << 63n) - 1n, -(1n << 63n), r]);
     }
+    case "map": {
+      const m = new Map();
+      if (shape.depth > 3) return m;
+      const n = shape.full ? 3 : rng.below(4);
+      for (let i = 0; i < n; i++) {
+        const k = d.key === "string" ? String(i) : d.bits === 64 ? BigInt(i) : i;
+        m.set(k, random(d.elem, rng, {depth: shape.depth + 1, full: shape.full}));
+      }
+      return m;
+    }
     case "slice": {
       let n = rng.below(4);
       if (shape.depth > 3) n = 0;

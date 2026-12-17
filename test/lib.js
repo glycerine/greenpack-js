@@ -1,6 +1,6 @@
 // Shared by the node and browser test runners: no node APIs here.
 
-import { encode, decodeStrict, decodeLenient, zero, GreenpackError } from "../src/index.js";
+import { encodeStrict as encode, decodeStrict, decodeLenient, zero, GreenpackError } from "../src/index.js";
 import { Rng, random } from "../src/random.js";
 import * as gocompat from "../generated/gocompat_gen.js";
 import * as deleg3 from "../generated/deleg3_gen.js";

@@ -6,6 +6,7 @@
 // - Strict is the security profile (PLAN.md §4.2): exactly one accepted
 //   encoding per value.
 
+import { compareBytes, readSigned } from "./maps.js";
 import { GreenpackError } from "./errors.js";
 import { GoTime } from "./time.js";
 import { TIME_EXT, DURATION_EXT } from "./write.js";
@@ -515,7 +516,7 @@ export class Reader {
     }
   }
 
-  skipStrict() {
+  skipStrict(ordinary = false) {
     if (this.depth >= STRICT_MAX_DEPTH) throw this.err("Depth");
     const start = this.pos;
     const lead = this.peek();
@@ -539,20 +540,40 @@ export class Reader {
       for (let i = 0; i < n; i++) this.skipStrict();
       this.depth -= 1;
     } else if ((lead >= 0x80 && lead <= 0x8f) || lead === 0xde || lead === 0xdf) {
-      // An unknown struct: keys well formed and in zid order.
       const n = this.readMapHeader();
-      this.depth += 1;
-      let last = null;
+      this.depth++;
+      let family, last;
       for (let i = 0; i < n; i++) {
-        const kstart = this.pos;
-        const key = this.readKey();
-        const k = parseKey(key);
-        if (k === null || k.zid === null) throw this.errAt("BadKey", kstart);
-        if (last !== null && k.zid <= last) throw this.errAt("NonCanonical", kstart);
-        last = k.zid;
-        this.skipStrict();
+        const at = this.pos, b = this.peek();
+        let clue = false;
+        if ((b >= 160 && b <= 191) || (b >= 217 && b <= 219)) {
+          const raw = this.strBytes();
+          try { strictUtf8.decode(raw); } catch { throw this.errAt("Utf8", at); }
+          const id = parseKey(raw)?.zid;
+          if (!i) family = !ordinary && id != null ? "record" : "text";
+          if (family === "record") {
+            if (id == null) throw this.errAt("BadKey", at);
+            this.noncanonical(!i || id > last, at);
+            last = id;
+            clue = mapClue(raw);
+          } else {
+            if (family !== "text") throw this.errAt("Type", at);
+            this.noncanonical(!i || compareBytes(last, raw) < 0, at);
+            last = raw;
+          }
+        } else {
+          if (family === "record" || family === "text") throw this.err("Type");
+          const signed = b >= 224 || (b >= 208 && b <= 211);
+          const unsigned = b >= 204 && b <= 207;
+          if ((signed && family === "uint") || (unsigned && family === "int")) throw this.err("Type");
+          if (signed || unsigned) family = signed ? "int" : "uint";
+          const k = signed ? readSigned(this, 64) : this.readU64();
+          this.noncanonical(!i || k > last, at);
+          last = k;
+        }
+        this.skipStrict(clue);
       }
-      this.depth -= 1;
+      this.depth--;
     } else if (lead === 0xc7) {
       const b = this.buf;
       const p = this.pos;
@@ -619,7 +640,8 @@ export class StructDecoder {
           this.index = idx;
           return FIELD;
         }
-        r.skip();
+        if (r.strict) r.skipStrict(mapClue(key));
+        else r.skipLenient();
       } else {
         let m = this.nextMiss;
         if (m === -1) {
@@ -689,4 +711,8 @@ function lookup(schema, key) {
 /** The deleg3 Critical rule, strict only: a listed zid at or above numZids. */
 export function checkCritical(r, critical, numZids) {
   if (r.strict && critical.some((z) => z >= numZids)) throw r.err("Version");
+}
+
+function mapClue(key) {
+  return key.at(-4) === 95 && key.at(-3) === 109 && key.at(-2) === 97 && key.at(-1) === 112;
 }

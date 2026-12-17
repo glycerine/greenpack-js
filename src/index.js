@@ -7,7 +7,7 @@
 //   const bytes = encode(Hello, { ...zero(Hello), Name: "x" });
 //   const h = decodeStrict(Hello, bytes);
 
-export { t, struct, zero, isEmpty, encode, decodeStrict, decodeLenient } from "./types.js";
+export { t, struct, zero, isEmpty, encode, encodeStrict, decodeStrict, decodeLenient } from "./types.js";
 export { GreenpackError } from "./errors.js";
 export { GoTime, isDuration } from "./time.js";
 export { Reader, parseKey, STRICT_MAX_DEPTH, LENIENT_MAX_DEPTH } from "./read.js";

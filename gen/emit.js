@@ -21,6 +21,8 @@ export function jsType(ty) {
       return "t.time";
     case "dur":
       return "t.dur";
+    case "map":
+      return `t.map("${u.key}", ${jsType(u.val)})`;
     case "slice":
       return `t.slice(${jsType(u.e)})`;
     case "struct":

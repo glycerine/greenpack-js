@@ -11,7 +11,7 @@ import { I128_MAX, I128_MIN } from "./lexer.js";
 /** Most fields a struct may have. */
 export const MAX_FIELDS = 256;
 
-const CLUES = { bool: "boo", str: "str", bin: "bin", bytes: "ary", time: "tim", dur: "dur", slice: "slc" };
+const CLUES = { map: "map", bool: "boo", str: "str", bin: "bin", bytes: "ary", time: "tim", dur: "dur", slice: "slc" };
 
 /** The key clue greenpack gives a field of type ty. */
 export function clue(ty) {
@@ -264,8 +264,13 @@ class Ctx {
         throw unsupported("an anonymous struct");
       case "ptr":
         throw unsupported("a pointer");
-      case "map":
-        throw unsupported("a map");
+      case "map": {
+        if (t.key.k !== "name" || !/^(string|byte|u?int(8|16|32|64)?)$/.test(t.key.n))
+          throw unsupported("a map key");
+        const val = this.resolve(t.val, at, depth + 1);
+        if (underlying(val).k === "skip") throw unsupported("a map value");
+        return {k: "map", key: t.key.n, val};
+      }
       case "other":
         throw unsupported(t.what);
     }

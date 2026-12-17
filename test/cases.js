@@ -3,7 +3,7 @@
 // greenpack-rs checkout, "go:x" in the Go greenpack checkout and "js:x" in
 // this directory.
 
-import { encode, decodeStrict, decodeLenient, zero, GoTime, parseKey, GreenpackError } from "../src/index.js";
+import { encode, encodeStrict, decodeStrict, decodeLenient, zero, GoTime, parseKey, GreenpackError } from "../src/index.js";
 import { Writer, writeMapHeader, writeStr } from "../src/write.js";
 import { generateFromSources } from "../gen/index.js";
 import {
@@ -353,7 +353,7 @@ type S struct {
       ["type X struct { A int `zid:\"0\"` }", "type int"],
       ["type X struct { A uint8 `zid:\"1\"` }", "zids must start at 0"],
       ["type X struct { A uint8 `zid:\"0\"`\n B uint8 }", "has no zid"],
-      ["type X struct { A map[string]uint8 }", "a map"],
+      ["type X struct { A map[bool]uint8 }", "a map"],
       ["type X struct { A *uint8 }", "a pointer"],
     ];
     for (const [src, want] of bad) {
@@ -365,6 +365,25 @@ type S struct {
       }
       assert(msg.includes(want), `${src}: ${msg}`);
     }
+  }],
+
+  ["native map schemas and Go vectors", async (io) => {
+    const src = await io.read("js:_schemas/mapcases/types.go");
+    const generated = generateFromSources([["types.go", src]], "types.go", "../src/index.js");
+    eq(generated, await io.read("js:generated/mapcases_gen.js"));
+    const {Table} = await import("../generated/mapcases_gen.js");
+    const rows = (await io.read("js:test/maps.txt")).trim().split("\n");
+    const v = zero(Table);
+    v.Counts = new Map([["b",1n],["a",2n]]);
+    eq(strictErr(Table, encode(Table, v)), "NonCanonical");
+    eq(decodeStrict(Table, encodeStrict(Table, v)).Counts.get("b"), 1n);
+    registry.set("mapcases.Table", Table);
+    try {
+      const inputs = rows.map(row => row.split("|")[0]).join("\n");
+      const strict = rows.map(row => row.split("|")[1]).join("\n");
+      checkLenient(inputs);
+      checkStrict("", inputs, strict);
+    } finally { registry.delete("mapcases.Table"); }
   }],
 
   // ---- Go and Rust → JavaScript ----

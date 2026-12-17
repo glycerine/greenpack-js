@@ -38,6 +38,28 @@ From a Go schema, with any of three generators that emit the same bytes:
 `[]byte` and `[N]byte` are `Uint8Array`, `time.Time` is `GoTime`, slices are
 arrays, and structs are plain objects keyed by the Go field names.
 
+## Maps and canonical encoding
+
+Map fields are supported, including nested maps and maps in slices.
+Keys may be strings, `byte`, or signed or unsigned integers of 8, 16,
+32 or 64 bits. The ports treat `int` and `uint` as 64-bit keys.
+Use explicit widths for portable schemas.
+
+Use a JavaScript `Map`, for example `new Map([["a", 1n]])` for a Go
+`map[string]uint64`. Use `bigint` for 64-bit keys and numbers for smaller
+integer keys. Ordinary `encode(Table, value)` follows insertion order.
+Import `encodeStrict` from `greenpack-js` and call `encodeStrict(Table, value)`
+to sort keys for canonical output.
+
+Strict mode requires a canonical representation at every nesting level.
+String keys sort lexicographically by UTF-8 bytes and integer keys sort
+numerically. Strict readers reject duplicate and out-of-order keys.
+Lenient readers accept any order and keep the last value for a repeated
+key. Empty map fields are omitted. Zero values inside maps are preserved.
+
+For matching Go output, generate the Go codec with `greenpack -strict`.
+Ordinary Go generation keeps native map iteration order and avoids sorting.
+
 ## Tests
 
     node test/run.js        # node
